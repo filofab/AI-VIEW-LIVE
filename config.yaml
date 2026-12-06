@@ -1,0 +1,53 @@
+# AI VIEW LIVE - configurazione
+
+detector:
+  model: yolo11s.pt          # yolo11n.pt = più veloce, yolo11m.pt = più preciso (scaricato al primo avvio)
+  imgsz: 640
+  conf: 0.35                 # soglia di confidenza
+  device: auto               # auto | cpu | 0 (prima GPU NVIDIA)
+  half: true                 # FP16 su GPU
+  tracker: bytetrack.yaml
+  classes: [car, truck, bus, motorcycle, bicycle, person, traffic light, stop sign]
+
+privacy:
+  plates: true               # sfoca le targhe
+  plate_model: yolo-v9-s-608-license-plate-end2end   # il "t-640" è più veloce ma perde molte più targhe
+  plate_conf: 0.25
+  plate_every_n: 1           # 2 = cerca le targhe un frame sì e uno no (più FPS)
+  plate_hold_frames: 10      # quanti frame il blur segue il veicolo se la targa non viene vista
+  faces: true                # sfoca la zona testa delle persone
+  head_frac: 0.22
+  style: blur                # blur | pixelate
+
+camera:                      # calibra con:  python aiview.py calibrate --source <camera o video>
+  camera_height_m: 1.25      # altezza dell'iPhone dalla strada (metri)
+  hfov_deg: 68.0             # campo visivo orizzontale (iPhone obiettivo 1x in video ~ 65-72)
+  horizon_frac: 0.45         # riga dell'orizzonte (0 = alto, 1 = basso)
+  hood_frac: 0.90            # sotto questa riga c'è cofano/cruscotto: ignorato
+
+speed:
+  enabled: true
+  scale: 1.0                 # correzione finale: tachimetro / valore mostrato
+  proc_width: 640
+  min_dist_m: 4.0
+  max_dist_m: 25.0
+  lateral_half_width_m: 5.0
+  smoothing_tau_s: 0.6
+  max_kmh: 250
+
+hud:
+  title: "AI VIEW // LIVE"
+  show_reticle: true
+  show_speed_points: false   # true = mostra i punti stradali usati per la velocità (debug)
+  panel_alpha: 0.55
+
+live:
+  width: 1280
+  height: 720
+  record_dir: recordings
+  record_fps: 30
+  screenshot_dir: screenshots
+
+output:
+  encoder: auto              # auto (NVENC se disponibile) | h264_nvenc | libx264
+  quality: 20                # più basso = qualità più alta

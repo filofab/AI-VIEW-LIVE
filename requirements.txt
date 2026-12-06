@@ -1,0 +1,11 @@
+# Installa con:  powershell -ExecutionPolicy Bypass -File install.ps1
+# (torch va preso dall'indice CUDA di PyTorch, open-image-models senza dipendenze:
+#  vedi install.ps1 per l'ordine giusto)
+ultralytics>=8.3
+opencv-python>=4.10
+onnxruntime-directml>=1.19
+numpy
+pyyaml
+rich
+tqdm
+pytest

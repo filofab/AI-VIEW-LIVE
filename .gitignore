@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+install.log
+
+# pesi dei modelli (scaricati al primo avvio)
+*.pt
+*.onnx
+
+# video e immagini prodotti
+recordings/
+screenshots/
+output/
+*.mp4
+*.mov
+*.m4v
+*.avi
+*.mkv
