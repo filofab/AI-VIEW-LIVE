@@ -1,0 +1,6 @@
+# Core ML conversion in the cloud build (Linux). torch comes from requirements-torch.txt.
+ultralytics==8.4.228
+coremltools>=9.0,<10
+numpy>=1.26,<=2.3.5
+open_clip_torch==4.2.2
+timm==1.0.31

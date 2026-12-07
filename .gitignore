@@ -3,6 +3,8 @@ __pycache__/
 *.pyc
 .pytest_cache/
 install.log
+.stream_token
+.anthropic_key
 
 # pesi dei modelli (scaricati al primo avvio)
 *.pt
@@ -17,3 +19,15 @@ output/
 *.m4v
 *.avi
 *.mkv
+
+# benchmark iPhone: modelli e runtime per Safari, risultati
+web_models/
+bench_results/
+
+# app nativa iPhone: modelli, progetto Xcode e app prodotti dalla build in cloud
+native/build/
+native/App/Models/
+native/App/Generated/
+native/App/*.xcodeproj/
+native/App/build/
+*.ipa

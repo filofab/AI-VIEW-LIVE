@@ -1,0 +1,128 @@
+# Native iPhone app, built in the cloud (no Mac needed):
+# 1. Linux converts the models to Core ML (cached until the conversion inputs change)
+# 2. macOS compiles the models and the app, without signing: the .ipa is signed and
+#    installed from Windows with Sideloadly (free Apple ID). See native/README.md.
+name: App iPhone nativa
+
+on:
+  push:
+    branches: [native-ios]
+    paths:
+      - "native/**"
+      - "aiview/attributes.py"
+      - "aiview/labels.py"
+      - ".github/workflows/ios-native.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  models:
+    name: Modelli Core ML
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Modelli già convertiti?
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: native/build/models
+          key: coreml-${{ hashFiles('native/tools/**', 'aiview/attributes.py', 'aiview/labels.py') }}
+
+      - uses: actions/setup-python@v5
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Converti YOLO11 nano e small, MobileCLIP2-S0 e i testi marca/modello
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libgl1 libglib2.0-0 > /dev/null
+          python -m pip install -q --upgrade pip
+          python -m pip install -q -r native/tools/requirements-torch.txt --index-url https://download.pytorch.org/whl/cpu
+          python -m pip freeze | grep -iE "^(torch|torchvision)==" > /tmp/torch-pin.txt
+          python -m pip install -q -r native/tools/requirements.txt -c /tmp/torch-pin.txt
+          set +e
+          python native/tools/convert_models.py native/build/models > convert.log 2>&1
+          code=$?
+          tail -n 40 convert.log
+          if [ "$code" != "0" ]; then
+            grep -E "Error|error|Exception|assert" convert.log | tail -n 8 | sed -e 's/%/%25/g' -e 's/^/::error title=Conversione modelli::/'
+          fi
+          exit "$code"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coreml-models
+          path: native/build/models
+          retention-days: 7
+
+  app:
+    name: App (ipa per Sideloadly)
+    needs: models
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: coreml-models
+          path: native/build/models
+
+      - name: Compila i modelli per iOS
+        run: |
+          mkdir -p native/App/Models
+          for m in native/build/models/*.mlpackage; do
+            xcrun coremlcompiler compile "$m" native/App/Models > /dev/null
+          done
+          cp native/build/models/*.json native/build/models/*.bin native/App/Models/
+          du -sh native/App/Models/*
+
+      - name: Progetto Xcode
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: |
+          brew install xcodegen > /dev/null
+          cd native/App && xcodegen generate
+
+      - name: Compila l'app (senza firma)
+        run: |
+          cd native/App
+          xcodebuild -version
+          set +e
+          xcodebuild -project AIViewNative.xcodeproj -scheme AIViewNative -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build.log 2>&1
+          code=$?
+          if [ "$code" != "0" ]; then
+            # the first errors as annotations, readable on the run page and through the API
+            grep -E "error:" build.log | sed -e "s#$GITHUB_WORKSPACE/##g" -e 's/%/%25/g' | sort -u | head -n 10 \
+              | sed -E -e 's#^([^:]+\.swift):([0-9]+):([0-9]+): (fatal )?error: (.*)$#::error file=\1,line=\2,col=\3::\5#' \
+                -e t -e 's#^#::error title=xcodebuild::#'
+            tail -n 80 build.log
+            exit "$code"
+          fi
+          grep -E "warning:" build.log | sed -e "s#$GITHUB_WORKSPACE/##g" | sort -u | head -n 30
+          exit 0
+
+      - name: Prepara l'ipa
+        run: |
+          cd native/App/build/Build/Products/Release-iphoneos
+          rm -rf Payload && mkdir Payload && cp -R AIViewNative.app Payload/
+          zip -qry "$GITHUB_WORKSPACE/AIViewNative.ipa" Payload
+          ls -la "$GITHUB_WORKSPACE/AIViewNative.ipa"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AIViewNative-ipa
+          path: AIViewNative.ipa
+          retention-days: 30

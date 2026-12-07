@@ -1,0 +1,3 @@
+# CPU builds of torch, installed from https://download.pytorch.org/whl/cpu (see the workflow)
+torch==2.7.1
+torchvision==0.22.1
