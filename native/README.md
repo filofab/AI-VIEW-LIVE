@@ -5,7 +5,9 @@ dell'iPhone. Serve a misurare quanto va veloce rispetto alla pagina di test nel 
 
 Cosa fa:
 
-- fotocamera posteriore, con i riquadri degli **oggetti** (YOLO11 nano, oppure small come sul PC);
+- fotocamera posteriore, con i riquadri degli **oggetti** (YOLO11 nano, oppure small come sul PC). Il modello
+  vede il fotogramma a 384×640, con le sue proporzioni, come fa il PC. La pagina di test nel browser usava
+  invece un quadrato 640×640, cioè circa il 40% di lavoro in più;
 - **marca, modello e colore** dell'auto più grande, una volta al secondo (MobileCLIP2-S0, con le stesse frasi
   che usa il PC in `aiview/attributes.py`);
 - si sceglie dove far girare i modelli: **Neural Engine**, **GPU** o **CPU**;
@@ -24,6 +26,11 @@ A ogni push sul branch `native-ios`, GitHub Actions:
 2. su macOS compila modelli e app **senza firma** e produce `AIViewNative.ipa`.
 
 La prima volta servono circa 15 minuti, poi circa 5.
+
+L'app si compila su un Mac Intel di GitHub, perché i Mac Apple Silicon sono spesso tutti occupati. A volte
+la compilazione resta comunque in coda e dopo un po' GitHub la annulla («not acquired», «capacity
+constraints»). Non è un errore dell'app: si rilancia da **Actions** › l'esecuzione › **Re-run failed jobs**.
+In alternativa si usa **Run workflow**, scegliendo un altro Mac.
 
 ## Installarla dall'iPhone (Windows, gratis)
 

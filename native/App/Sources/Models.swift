@@ -62,22 +62,27 @@ struct Detection {
     let visionBox: CGRect   // the same box as Vision gives it (origin bottom-left)
 }
 
-private func loadModel(_ name: String, _ units: MLComputeUnits) throws -> VNCoreMLModel {
+private func loadModel(_ name: String, _ units: MLComputeUnits) throws -> MLModel {
     guard let url = Bundled.url(name, "mlmodelc") else { throw AppError.missing(name) }
     let config = MLModelConfiguration()
     config.computeUnits = units
-    let model = try MLModel(contentsOf: url, configuration: config)
-    return try VNCoreMLModel(for: model)
+    return try MLModel(contentsOf: url, configuration: config)
 }
 
 /// YOLO11 exported by Ultralytics with NMS inside: Vision hands back labelled boxes.
 final class ObjectDetector {
     private let request: VNCoreMLRequest
+    let inputSize: String   // e.g. "384×640", as the network sees the frame
 
     init(_ choice: DetectorChoice, units: MLComputeUnits) throws {
-        let req = VNCoreMLRequest(model: try loadModel(choice.rawValue, units))
+        let model = try loadModel(choice.rawValue, units)
+        let req = VNCoreMLRequest(model: try VNCoreMLModel(for: model))
+        // the network's input has nearly the frame's proportions (384×640 for 720×1280),
+        // so stretching it to fit distorts almost nothing and the boxes map back 1:1
         req.imageCropAndScaleOption = .scaleFill
         request = req
+        let image = model.modelDescription.inputDescriptionsByName.values.compactMap { $0.imageConstraint }.first
+        inputSize = image.map { "\($0.pixelsWide)×\($0.pixelsHigh)" } ?? "?"
     }
 
     func detect(_ frame: CVPixelBuffer, minConfidence: Float) throws -> [Detection] {
@@ -114,7 +119,7 @@ final class CarNamer {
     private let vectors: [Float]
 
     init(units: MLComputeUnits) throws {
-        let req = VNCoreMLRequest(model: try loadModel("mobileclip2_s0", units))
+        let req = VNCoreMLRequest(model: try VNCoreMLModel(for: try loadModel("mobileclip2_s0", units)))
         req.imageCropAndScaleOption = .scaleFit   // the whole car, like the PC's square padding
         request = req
         guard let bankURL = Bundled.url("text_bank", "json"), let vectorsURL = Bundled.url("text_bank", "bin") else {

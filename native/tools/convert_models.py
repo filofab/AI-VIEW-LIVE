@@ -2,8 +2,10 @@
 
 Runs in the cloud build on Linux (Core ML export does not run on Windows):
 
-- yolo11n / yolo11s: YOLO11 nano and small at 640x640, with NMS inside the model, so
-  Vision on the iPhone returns labelled boxes directly
+- yolo11n / yolo11s: YOLO11 nano and small, 384 wide x 640 high, with NMS inside the model,
+  so Vision on the iPhone returns labelled boxes directly. The upright 720x1280 camera frame
+  fits that almost undistorted: the same pixels the PC feeds YOLO for a 16:9 frame (640 on
+  the long side, minimal padding), and 40% less work than a 640x640 square
 - mobileclip2_s0: MobileCLIP2-S0 image encoder, 256x256, for make/model and colour
 - text_bank.json/.bin: text embeddings of the same prompts the PC uses
   (aiview/attributes.py), so the phone only has to encode the image
@@ -35,7 +37,7 @@ def export_labels(out: Path) -> None:
 def export_yolo(name: str, out: Path) -> None:
     from ultralytics import YOLO
 
-    path = Path(YOLO(f"{name}.pt").export(format="coreml", imgsz=640, nms=True, conf=0.25, iou=0.5))
+    path = Path(YOLO(f"{name}.pt").export(format="coreml", imgsz=[640, 384], nms=True, conf=0.25, iou=0.5))
     dst = out / f"{name}.mlpackage"
     if dst.exists():
         shutil.rmtree(dst)

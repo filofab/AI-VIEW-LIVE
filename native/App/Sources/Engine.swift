@@ -24,6 +24,7 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     @Published var battery: Float = -1
     @Published var testing = false
     @Published var report: String?
+    @Published var inputSize = ""   // how big the object network sees the frame, e.g. "384×640"
     @Published var detector: DetectorChoice = .small {
         didSet { if detector != oldValue { reload() } }
     }
@@ -124,6 +125,8 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             show("Modello oggetti non caricato: \(error.localizedDescription)")
             return
         }
+        let size = objectDetector?.inputSize ?? "?"
+        DispatchQueue.main.async { self.inputSize = size }
         var note = ""
         do {
             namer = try CarNamer(units: c.units)
@@ -135,7 +138,7 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         windowFrames = 0
         detTimes.removeAll()
         nameTimes.removeAll()
-        show(String(format: "%@ su %@: pronto in %.1f s", d.title, c.title, CACurrentMediaTime() - t0) + note)
+        show(String(format: "%@ %@ su %@: pronto in %.1f s", d.title, size, c.title, CACurrentMediaTime() - t0) + note)
     }
 
     private func show(_ text: String) {
@@ -192,8 +195,9 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             return
         }
         report = nil
-        run = TestRun(seconds: 300, detector: detector, compute: compute, names: namesOn, frames: hud.frames,
-                      battery: UIDevice.current.batteryLevel, thermal: ProcessInfo.processInfo.thermalState)
+        run = TestRun(seconds: 300, detector: detector, input: inputSize, compute: compute, names: namesOn,
+                      frames: hud.frames, battery: UIDevice.current.batteryLevel,
+                      thermal: ProcessInfo.processInfo.thermalState)
         testing = true
         status = "Prova di 5 minuti: inquadra la strada e non toccare il telefono."
     }
@@ -233,6 +237,7 @@ final class TestRun {
 
     let seconds: Double
     let detector: DetectorChoice
+    let input: String
     let compute: ComputeChoice
     let names: Bool
     var note = ""
@@ -244,11 +249,12 @@ final class TestRun {
     private var samples: [Sample] = []
     private var nameMs: [Double] = []
 
-    init(seconds: Double, detector: DetectorChoice, compute: ComputeChoice, names: Bool, frames: Int,
-         battery: Float, thermal: ProcessInfo.ThermalState) {
+    init(seconds: Double, detector: DetectorChoice, input: String, compute: ComputeChoice, names: Bool,
+         frames: Int, battery: Float, thermal: ProcessInfo.ThermalState) {
         let now = CACurrentMediaTime()
         self.seconds = seconds
         self.detector = detector
+        self.input = input
         self.compute = compute
         self.names = names
         t0 = now
@@ -276,7 +282,7 @@ final class TestRun {
         var lines = [
             "AI VIEW nativo · prova di \(mmss(elapsed))" + (note.isEmpty ? "" : " (\(note))"),
             "Telefono: \(deviceModel()) · iOS \(UIDevice.current.systemVersion)",
-            "Oggetti: \(detector.title) · motore: \(compute.title) · marca/modello: \(names ? "sì" : "no")",
+            "Oggetti: \(detector.title) \(input) · motore: \(compute.title) · marca/modello: \(names ? "sì" : "no")",
             String(format: "FPS medi: %.1f (la fotocamera ne dà al massimo 30)", avg(fps)),
         ]
         let dm = median(det)

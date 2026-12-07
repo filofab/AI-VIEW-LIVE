@@ -13,6 +13,12 @@ on:
       - "aiview/labels.py"
       - ".github/workflows/ios-native.yml"
   workflow_dispatch:
+    inputs:
+      mac:
+        description: "Mac di GitHub che compila l'app (Intel di solito è libero subito)"
+        type: choice
+        default: macos-26-intel
+        options: [macos-26-intel, macos-latest, macos-15-intel, macos-15]
 
 permissions:
   contents: read
@@ -67,7 +73,9 @@ jobs:
   app:
     name: App (ipa per Sideloadly)
     needs: models
-    runs-on: macos-latest
+    # Intel by default: the Apple-silicon Macs are often full ("capacity constraints") and a job
+    # that waits too long in the queue gets cancelled. The app comes out the same for the iPhone.
+    runs-on: ${{ inputs.mac || 'macos-26-intel' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -88,11 +96,26 @@ jobs:
 
       - name: Progetto Xcode
         env:
+          XCODEGEN_VERSION: "2.49.0"
+          XCODEGEN_SHA256: ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53
           HOMEBREW_NO_AUTO_UPDATE: "1"
           HOMEBREW_NO_INSTALL_CLEANUP: "1"
         run: |
-          brew install xcodegen > /dev/null
-          cd native/App && xcodegen generate
+          # XcodeGen's own release (one binary for Intel and Apple silicon), checked against its
+          # hash; Homebrew only if that does not work
+          dl="$RUNNER_TEMP/xcodegen-dl"
+          mkdir -p "$dl"
+          curl -fsSL -o "$dl.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip" \
+            && echo "$XCODEGEN_SHA256  $dl.zip" | shasum -a 256 -c - \
+            && unzip -q "$dl.zip" -d "$dl" || true
+          xg=$(find "$dl" -type f -path "*/bin/xcodegen" | head -n 1)
+          [ -n "$xg" ] && chmod +x "$xg"
+          cd native/App
+          if [ -z "$xg" ] || ! "$xg" generate; then
+            echo "::warning::XcodeGen scaricato non disponibile, uso Homebrew"
+            brew install xcodegen > /dev/null
+            xcodegen generate
+          fi
 
       - name: Compila l'app (senza firma)
         run: |
