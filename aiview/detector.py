@@ -41,7 +41,9 @@ class Detector:
         self.tracker = cfg.get("tracker", "bytetrack.yaml")
 
         names = self.model.names  # {id: name}
-        wanted = cfg.get("classes") or list(names.values())
+        wanted = cfg.get("classes")
+        if not wanted or wanted == "all":
+            wanted = list(names.values())
         by_name = {v: k for k, v in names.items()}
         missing = [c for c in wanted if c not in by_name]
         if missing:

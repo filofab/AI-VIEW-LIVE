@@ -10,6 +10,19 @@ from pathlib import Path
 import numpy as np
 
 
+def letterbox(frame: np.ndarray, width: int, height: int) -> np.ndarray:
+    """Scale to fit width x height keeping the aspect ratio, black bars around."""
+    import cv2
+
+    h, w = frame.shape[:2]
+    s = min(width / w, height / h)
+    nw, nh = max(1, round(w * s)), max(1, round(h * s))
+    out = np.zeros((height, width, 3), np.uint8)
+    x, y = (width - nw) // 2, (height - nh) // 2
+    out[y:y + nh, x:x + nw] = cv2.resize(frame, (nw, nh), interpolation=cv2.INTER_AREA)
+    return out
+
+
 def ffmpeg_path() -> str:
     exe = shutil.which("ffmpeg")
     if not exe:
@@ -95,6 +108,8 @@ class RealtimeRecorder:
     def write(self, frame: np.ndarray, t_sec: float) -> None:
         if self._t0 is None:
             self._t0 = t_sec
+        if (frame.shape[1], frame.shape[0]) != self.writer.size:
+            frame = letterbox(frame, *self.writer.size)  # e.g. the phone was rotated mid-recording
         due = int((t_sec - self._t0) * self.fps) + 1
         while self._written < due:
             self.writer.write(frame)

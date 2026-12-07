@@ -8,4 +8,8 @@ numpy
 pyyaml
 rich
 tqdm
+open_clip_torch>=3.0   # riconoscimento locale di marca, colore e tipo (CLIP)
+anthropic>=2.0         # opzionale: seconda opinione di Claude (cloud: in config.yaml)
+onnx>=1.16             # aiview.py bench: esporta i modelli per Safari sull'iPhone
+onnxslim
 pytest

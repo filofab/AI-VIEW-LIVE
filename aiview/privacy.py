@@ -80,6 +80,7 @@ class PrivacyFilter:
         self._by_vehicle: dict[int, tuple[list, int]] = {}
         # plates not attached to a tracked vehicle: (abs box, frames left)
         self._loose: list[tuple[tuple, int]] = []
+        self.plate_tracks: set[int] = set()  # vehicles whose plate is being blurred this frame
         # the plate model runs in a worker thread, in parallel with YOLO
         self._pool = ThreadPoolExecutor(max_workers=1) if self._plates is not None else None
         self._future: Future | None = None
@@ -95,6 +96,7 @@ class PrivacyFilter:
         self._frame_idx = 0
         self._by_vehicle.clear()
         self._loose.clear()
+        self.plate_tracks = set()
 
     def _is_plate_frame(self) -> bool:
         return self._frame_idx % self.every_n == 0
@@ -162,10 +164,12 @@ class PrivacyFilter:
             self._loose = [(b, n - 1) for b, n in self._loose if n > 1]
 
         out = []
+        self.plate_tracks = set()
         for tid, (rels, _) in self._by_vehicle.items():
             v = vehicles.get(tid)
             if v is None:
                 continue
+            self.plate_tracks.add(tid)
             vw, vh = v.x2 - v.x1, v.y2 - v.y1
             for rx1, ry1, rx2, ry2 in rels:
                 box = (v.x1 + rx1 * vw, v.y1 + ry1 * vh, v.x1 + rx2 * vw, v.y1 + ry2 * vh)

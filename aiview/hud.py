@@ -9,6 +9,7 @@ import cv2
 import numpy as np
 
 from .detector import Detection
+from .labels import GROUP_COLORS_BGR, group, label
 from .speed import SpeedReading
 
 FONT = cv2.FONT_HERSHEY_SIMPLEX
@@ -20,10 +21,7 @@ DEFAULT_COLORS = {  # BGR
     "motorcycle": (0, 220, 255), "bicycle": (0, 255, 170), "person": (60, 80, 255),
     "traffic light": (80, 255, 80), "stop sign": (40, 40, 255),
 }
-DEFAULT_SHORT = {
-    "car": "CAR", "truck": "TRUCK", "bus": "BUS", "motorcycle": "MOTO",
-    "bicycle": "BIKE", "person": "PED", "traffic light": "LIGHT", "stop sign": "STOP",
-}
+DEFAULT_SHORT: dict = {}  # Italian names come from labels.py; config can override
 ACCENT = (255, 230, 120)
 TEXT = (235, 245, 245)
 
@@ -65,7 +63,7 @@ class Hud:
 
     # ------------------------------------------------------------------ boxes
     def _color(self, d: Detection):
-        return self.colors.get(d.name, ACCENT)
+        return self.colors.get(d.name) or GROUP_COLORS_BGR.get(group(d.name), ACCENT)
 
     def _box(self, img, overlay, d, s):
         x1, y1, x2, y2 = map(int, d.box)
@@ -83,7 +81,7 @@ class Hud:
     def _label(self, img, d, s):
         x1, y1 = int(d.x1), int(d.y1)
         tid = f" #{d.track_id}" if d.track_id is not None else ""
-        txt = f"{self.short.get(d.name, d.name.upper())}{tid}  {int(d.conf * 100)}%"
+        txt = f"{self.short.get(d.name, label(d.name))}{tid}  {int(d.conf * 100)}%"
         fs = 0.45 * s
         th = max(1, int(1 * s))
         (tw, tht), base = cv2.getTextSize(txt, FONT, fs, th)
@@ -151,7 +149,7 @@ class Hud:
         # object counts
         y += int(30 * s)
         counts = Counter(d.name for d in dets)
-        items = [f"{self.short.get(k, k.upper())} {n}" for k, n in counts.most_common(3)]
+        items = [f"{self.short.get(k, label(k))} {n}" for k, n in counts.most_common(3)]
         line = "  ".join(items) if items else "NO TARGETS"
         cv2.putText(img, f"OBJ {len(dets):>2}", (x, y), FONT, 0.45 * s, ACCENT, t, AA)
         cv2.putText(img, line, (x + int(62 * s), y), FONT, 0.42 * s, TEXT, t, AA)

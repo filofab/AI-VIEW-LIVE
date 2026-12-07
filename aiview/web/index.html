@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AI VIEW">
+<meta name="theme-color" content="#000000">
+<title>AI VIEW LIVE</title>
+<link rel="stylesheet" href="/app.css">
+</head><body>
+<video id="cam" playsinline muted autoplay></video>
+<div id="shade"></div>
+<canvas id="stage" width="1920" height="1080"></canvas>
+
+<div id="start">
+  <div class="logo">AI VIEW // LIVE</div>
+  <div class="sub">fotocamera dell'iPhone + analisi sul PC</div>
+  <button id="go">TOCCA PER INIZIARE</button>
+  <div class="note">Safari chiederà la <b>fotocamera</b> e la <b>posizione</b> (velocità GPS e meteo).
+    La posizione resta tra iPhone e PC; al servizio meteo arriva solo arrotondata a circa 1 km.
+    Tieni il telefono in orizzontale per il layout 16:9, in verticale per il 9:16.</div>
+  <div id="err"></div>
+</div>
+
+<div id="toast"></div>
+
+<div class="bar" id="bar">
+  <button id="rec">&#9679; REC</button>
+  <button id="shot">FOTO</button>
+  <button id="gal">GALLERIA</button>
+  <button id="lay">LAYOUT</button>
+  <button id="hud">HUD</button>
+  <button id="sw">CAM</button>
+  <button id="cld" hidden>CLOUD</button>
+</div>
+
+<div id="save" hidden>
+  <span id="savemsg">Video pronto</span>
+  <button id="savebtn">SALVA VIDEO</button>
+  <button id="savex">&#10005;</button>
+</div>
+
+<div id="gallery" hidden>
+  <div class="ghead"><span id="gtitle">ULTIME AUTO</span><button id="gclose">CHIUDI</button></div>
+  <div id="grid"></div>
+  <div id="gview" hidden><img id="gimg" alt=""><div id="ginfo"></div>
+    <div class="ghint">Tieni premuto sull'immagine per salvarla</div></div>
+</div>
+
+<script>window.CFG = __CFG__;</script>
+<script src="/app.js"></script>
+</body></html>

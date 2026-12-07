@@ -7,7 +7,16 @@ detector:
   device: auto               # auto | cpu | 0 (prima GPU NVIDIA)
   half: true                 # FP16 su GPU
   tracker: bytetrack.yaml
-  classes: [car, truck, bus, motorcycle, bicycle, person, traffic light, stop sign]
+  classes: all               # tutte le 80 categorie (veicoli, persone, animali, oggetti di casa e di strada)
+                             # oppure una lista, es. [car, truck, bus, motorcycle, bicycle, person]
+
+recognition:                 # marca/modello, colore e tipo dei veicoli; la tua auto dall'interno
+  enabled: true
+  clip_model: ViT-B-16       # modello CLIP (circa 600 MB, scaricato al primo avvio)
+  clip_pretrained: laion2b_s34b_b88k
+  min_box_frac: 0.08         # altezza minima del veicolo (frazione del fotogramma) per stimare il modello
+  max_jobs_per_track: 5      # quante inquadrature dello stesso veicolo analizzare
+  gallery_size: 50           # ultime auto tenute nella galleria
 
 privacy:
   plates: true               # sfoca le targhe
@@ -48,6 +57,30 @@ live:
   record_fps: 30
   screenshot_dir: screenshots
 
+stream:                      # live --serve: guardi l'overlay dall'iPhone in Safari
+  port: 8080
+  quality: 70                # qualità JPEG dello stream (più alta = più banda)
+  max_width: 960             # larghezza del video mandato al telefono
+
 output:
   encoder: auto              # auto (NVENC se disponibile) | h264_nvenc | libx264
   quality: 20                # più basso = qualità più alta
+
+phone:                       # live --source phone: l'iPhone fa da telecamera e da schermo in Safari
+  https_port: 443            # porta HTTPS su Tailscale (443 = indirizzo senza numero di porta)
+  width: 1920                # risoluzione chiesta alla fotocamera dell'iPhone (video mostrato e registrato)
+  height: 1080
+  upload_width: 1280         # le immagini mandate al PC per l'analisi vengono ridotte a questa larghezza
+  fps: 30
+  jpeg_quality: 0.7          # qualità delle immagini mandate al PC (0-1, più alta = più banda)
+  record_mbps: 10            # qualità del video registrato sull'iPhone
+  title: "AI VIEW // LIVE"   # scritta in alto nell'interfaccia
+  weather: true              # meteo da Open-Meteo (riceve la posizione arrotondata a ~1 km)
+
+cloud:                       # seconda opinione di Claude sulle auto (solo live --source phone)
+  enabled: true              # servono internet e una credenziale Anthropic (senza, resta solo il locale)
+  model: claude-opus-5-5     # claude-haiku-5-5 costa circa 40 volte meno, ma è meno preciso
+  effort: low                # quanto ragiona su ogni auto (low basta per riconoscere un modello)
+  max_requests: 100          # al massimo per sessione...
+  max_usd: 1.00              # ...e al massimo questa spesa stimata, poi resta solo il locale
+  image_side: 640            # lato lungo dei ritagli inviati (già sfocati: targhe e volti)

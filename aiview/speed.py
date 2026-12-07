@@ -53,6 +53,8 @@ class SpeedReading:
     raw_kmh: float | None        # this frame's measurement before smoothing
     n_points: int                # inlier points used this frame
     debug_points: list = field(default_factory=list)  # (x, y) in original-frame pixels
+    yaw_px: float | None = None  # horizontal image shift caused by the camera turning this
+                                 # frame (original-frame pixels, + = scene moved right)
 
 
 class SpeedEstimator:
@@ -72,9 +74,25 @@ class SpeedEstimator:
         self._last_valid_t = None
 
     # ------------------------------------------------------------------ geometry
+    def focal_px(self, w: int, h: int) -> float:
+        """Focal length in pixels. ``hfov_deg`` is the field of view across the long
+        side of the image, so it stays right when the phone is held upright."""
+        return (max(w, h) / 2.0) / math.tan(math.radians(self.cfg.hfov_deg) / 2.0)
+
+    def ground_point(self, x: float, y: float, w: int, h: int):
+        """(X lateral, Z forward) in metres of the road point imaged at (x, y), or
+        None above/near the horizon."""
+        c = self.cfg
+        f = self.focal_px(w, h)
+        dy = y - c.horizon_frac * h
+        if dy < 0.01 * h:
+            return None
+        z = f * c.camera_height_m / dy
+        return (x - w / 2.0) * z / f, z
+
     def _geometry(self, proc_w: int, proc_h: int):
         c = self.cfg
-        f = (proc_w / 2.0) / math.tan(math.radians(c.hfov_deg) / 2.0)
+        f = self.focal_px(proc_w, proc_h)
         y_h = c.horizon_frac * proc_h
         key = (proc_w, proc_h, f, y_h, c.hood_frac, c.min_dist_m, c.max_dist_m,
                c.lateral_half_width_m, c.camera_height_m)
@@ -122,7 +140,11 @@ class SpeedEstimator:
         raw_ms = None
         n_in = 0
         dbg: list = []
+        yaw = None
         if prev_gray is not None and prev_gray.shape == gray.shape and t_sec > prev_t:
+            yaw = self._yaw(prev_gray, gray, y_h, s, exclude_boxes)
+            if yaw is not None:
+                yaw /= s
             dt = t_sec - prev_t
             mask = self._roi.copy()
             if exclude_boxes:
@@ -156,7 +178,39 @@ class SpeedEstimator:
 
         return SpeedReading(kmh=kmh,
                             raw_kmh=raw_ms * 3.6 if raw_ms is not None else None,
-                            n_points=n_in, debug_points=dbg)
+                            n_points=n_in, debug_points=dbg, yaw_px=yaw)
+
+    def _yaw(self, g0, g1, y_h, s, boxes) -> float | None:
+        """Turning of the camera, from points around and above the horizon (far away,
+        so their shift is mostly rotation). Model dx = a + b * (x - cx): ``b`` soaks
+        up the outward flow of driving forward, ``a`` is the rotation."""
+        h, w = g0.shape
+        mask = np.zeros_like(g0)
+        mask[max(0, int(y_h - 0.30 * h)):min(h, int(y_h + 0.03 * h)), :] = 255
+        for (x1, y1, x2, y2) in boxes or []:
+            cv2.rectangle(mask, (int(x1 * s) - 4, int(y1 * s) - 4), (int(x2 * s) + 4, int(y2 * s) + 4), 0, -1)
+        p0 = cv2.goodFeaturesToTrack(g0, maxCorners=60, qualityLevel=0.01, minDistance=12,
+                                     mask=mask, blockSize=5)
+        if p0 is None or len(p0) < 10:
+            return None
+        lk = dict(winSize=(15, 15), maxLevel=3,
+                  criteria=(cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 20, 0.03))
+        p1, st, _ = cv2.calcOpticalFlowPyrLK(g0, g1, p0, None, **lk)
+        p0r, st2, _ = cv2.calcOpticalFlowPyrLK(g1, g0, p1, None, **lk)
+        ok = (st.ravel() == 1) & (st2.ravel() == 1) &              (np.linalg.norm((p0 - p0r).reshape(-1, 2), axis=1) < 1.0)
+        if ok.sum() < 10:
+            return None
+        x = p0.reshape(-1, 2)[ok, 0] - w / 2.0
+        dx = (p1 - p0).reshape(-1, 2)[ok, 0]
+        keep = np.ones(len(x), bool)
+        for _ in range(2):  # least squares, then again without outliers
+            if keep.sum() < 8:
+                return None
+            b, a = np.polyfit(x[keep], dx[keep], 1)
+            r = dx - (a + b * x)
+            mad = np.median(np.abs(r[keep])) * 1.4826 + 0.05
+            keep = np.abs(r) < 3 * mad
+        return float(a)
 
     def _measure(self, g0, g1, mask, f, y_h, dt):
         c = self.cfg

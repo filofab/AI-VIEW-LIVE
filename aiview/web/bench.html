@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>AI VIEW // BENCHMARK</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #05080c; color: #e8eef2; font: 14px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    padding: max(14px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom)); }
+  h1 { font-size: 19px; letter-spacing: 1px; margin: 0 0 4px; }
+  h2 { font-size: 14px; letter-spacing: 1px; color: #43d6ff; margin: 22px 0 8px; border-top: 1px solid rgba(255,255,255,.15); padding-top: 14px; }
+  .dim { color: rgba(214,226,232,.55); }
+  .warn { color: #ffd166; } .bad { color: #ff4d5e; } .good { color: #7dff9a; }
+  label { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
+  input[type=checkbox], input[type=radio] { width: 20px; height: 20px; accent-color: #43d6ff; }
+  select { font: inherit; background: #10161d; color: inherit; border: 1px solid rgba(255,255,255,.3); border-radius: 8px; padding: 7px; }
+  button { font: 700 14px ui-monospace, Menlo, monospace; color: #fff; background: #10161d; border: 1px solid #43d6ff;
+    border-radius: 10px; padding: 12px 14px; width: 100%; margin-top: 10px; -webkit-tap-highlight-color: transparent; }
+  button:disabled { opacity: .4; }
+  button.stop { border-color: #ff4d5e; }
+  button.quiet { border-color: rgba(255,255,255,.3); }
+  table { border-collapse: collapse; width: 100%; margin-top: 10px; font-size: 12px; }
+  th, td { border-bottom: 1px solid rgba(255,255,255,.12); padding: 5px 3px; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: rgba(214,226,232,.55); font-weight: 600; }
+  #status { min-height: 1.4em; margin-top: 8px; }
+  #awake { margin-top: 6px; font-size: 12px; }
+  #view { width: 100%; background: #000; border-radius: 8px; margin-top: 10px; display: block; }
+  .row { display: flex; gap: 0 14px; flex-wrap: wrap; align-items: center; }
+  .grid { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; }
+  pre { white-space: pre-wrap; word-break: break-word; font-size: 12px; }
+</style>
+</head><body>
+<h1>AI VIEW // BENCHMARK</h1>
+<div class="dim">Può l'iPhone fare tutto da solo, senza PC? Qui girano gli stessi modelli dentro il browser.</div>
+
+<h2>DISPOSITIVO</h2>
+<pre id="dev">…</pre>
+<div id="awake"></div>
+
+<h2>1 · VELOCITÀ DEI MODELLI</h2>
+<div class="dim">Ogni modello viene scaricato una volta (poi resta nel browser), caricato e fatto girare 20 volte sulla stessa foto della fotocamera.
+fp16 = mezza precisione: file grande la metà, di solito più veloce sulla GPU.</div>
+<div id="models"></div>
+<div class="row">
+  <label><input type="checkbox" id="ep-webgpu" checked> GPU (WebGPU)</label>
+  <label><input type="checkbox" id="ep-webnn" disabled> NPU (WebNN)</label>
+  <label><input type="checkbox" id="ep-wasm"> CPU (WebAssembly)</label>
+</div>
+<button id="micro">AVVIA PROVA VELOCITÀ</button>
+<table id="tbl"><thead><tr><th>MODELLO</th><th>MOTORE</th><th>CARICA</th><th>PREP</th><th>CALCOLO</th><th>P90</th><th>FPS</th></tr></thead><tbody></tbody></table>
+
+<h2>2 · PROVA DAL VIVO</h2>
+<div class="dim">Fotocamera + oggetti + targhe sfocate, come in auto. Fai la prova lunga a telefono freddo, appoggiato, senza toccarlo: mostra se scaldandosi rallenta.</div>
+<div class="grid" style="margin-top:8px">
+  <span>Oggetti</span><select id="l-det"></select>
+  <span>Targhe</span><select id="l-plate"></select>
+  <span>Targhe ogni</span><select id="l-every"><option value="1">ogni fotogramma</option><option value="2" selected>1 fotogramma su 2</option><option value="3">1 fotogramma su 3</option></select>
+  <span>Motore</span><select id="l-ep"><option value="webgpu">GPU (WebGPU)</option><option value="webnn" disabled>NPU (WebNN)</option><option value="wasm">CPU (WebAssembly)</option></select>
+  <span>Durata</span><select id="l-dur"><option value="30">30 s</option><option value="60">1 min</option><option value="180">3 min</option><option value="300" selected>5 min</option></select>
+</div>
+<label><input type="checkbox" id="l-clip" checked> Marca/modello sull'auto più grande, una volta al secondo</label>
+<button id="live">AVVIA PROVA DAL VIVO</button>
+<canvas id="view" width="1280" height="720" hidden></canvas>
+<pre id="livestat"></pre>
+<pre id="lives"></pre>
+
+<h2>3 · RISULTATI</h2>
+<div class="dim">Ogni risultato arriva al PC appena pronto; questo tasto lo rimanda tutto.</div>
+<button id="send">INVIA I RISULTATI AL PC</button>
+<div id="status"></div>
+<button id="reset" class="quiet">RICOMINCIA DA ZERO</button>
+
+<script type="module" src="/bench.js"></script>
+</body></html>
