@@ -37,8 +37,9 @@ In alternativa si usa **Run workflow**, scegliendo un altro Mac.
 1. **Scarica l'app**: sul sito di GitHub, nel repository apri **Actions** › l'ultima esecuzione verde di
    **App iPhone nativa** › in fondo, **AIViewNative-ipa** (serve essere entrati su GitHub). Estrai lo zip:
    dentro c'è `AIViewNative.ipa`.
-2. **Installa sul PC** [Sideloadly](https://sideloadly.io) e iTunes per Windows (o l'app Dispositivi Apple),
-   che serve per il collegamento via cavo.
+2. **Installa sul PC** [Sideloadly](https://sideloadly.io). Servono anche **iTunes e iCloud nella versione
+   «web»**, dai link sulla pagina di Sideloadly: le versioni del Microsoft Store (e l'app Dispositivi Apple)
+   non vanno bene, se le hai disinstallale prima.
 3. **Collega l'iPhone** col cavo, sbloccalo e tocca **Autorizza**.
 4. In Sideloadly **trascina l'ipa**, scrivi il tuo Apple ID e premi **Start**. La password la scrivi tu in
    Sideloadly; va bene anche un Apple ID secondario.

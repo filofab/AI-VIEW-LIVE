@@ -9,6 +9,7 @@ on:
     branches: [native-ios]
     paths:
       - "native/**"
+      - "!native/**/*.md"
       - "aiview/attributes.py"
       - "aiview/labels.py"
       - ".github/workflows/ios-native.yml"
